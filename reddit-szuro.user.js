@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.7.0
+// @version      1.8.0
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -65,7 +65,7 @@
   const LIST_VERSION = 2;
 
   const DEFAULTS = {
-    list: DEFAULT_LIST, showHidden: false, hidePromos: true, cardMode: false, listVersion: LIST_VERSION,
+    list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, cardMode: false, listVersion: LIST_VERSION,
   };
 
   const hasGM = typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function';
@@ -79,6 +79,7 @@
           list: obj.list,
           showHidden: !!obj.showHidden,
           hidePromos: obj.hidePromos !== false,
+          hideAds: obj.hideAds !== false,
           cardMode: !!obj.cardMode,
           listVersion: obj.listVersion || 1,
         };
@@ -121,6 +122,7 @@
       list: settings.list,
       showHidden: settings.showHidden,
       hidePromos: settings.hidePromos !== false,
+      hideAds: settings.hideAds !== false,
       cardMode: !!settings.cardMode,
       listVersion: settings.listVersion || LIST_VERSION,
     });
@@ -219,7 +221,7 @@
   // Posztok megkeresése és elrejtése
   // ---------------------------------------------------------------------------
 
-  const POST_SEL = 'shreddit-post, .thing.link';
+  const POST_SEL = 'shreddit-post, shreddit-ad-post, .thing.link';
   const HID = 'rsz-hidden';
 
   function text(el) {
@@ -239,7 +241,31 @@
     return !!(permalink && permalink.toLowerCase().indexOf('/comments/' + open + '/') !== -1);
   }
 
+  // Reklámposzt: a Reddit külön elemben (shreddit-ad-post) küldi; tartalékként a
+  // „Promoted”/„Ad” jelölést is felismerjük, régi Redditen a promotedlink osztályt.
+  const AD_LABEL = /^(ad|promoted|sponsored|hirdetés|szponzorált)$/i;
+  function isAd(el) {
+    if (el.tagName === 'SHREDDIT-AD-POST' || el.closest('shreddit-ad-post')) return true;
+    if (el.classList && (el.classList.contains('promotedlink') || el.classList.contains('promoted'))) return true;
+    if (el.tagName !== 'SHREDDIT-POST') return false;
+    if (['promoted', 'is-promoted', 'ad', 'is-ad'].some((a) => el.hasAttribute(a) && el.getAttribute(a) !== 'false')) return true;
+    if (el.querySelector('shreddit-dynamic-ad-link, shreddit-ad-supplementary-text')) return true;
+    const bar = el.querySelector('[slot="credit-bar"]');
+    if (bar) {
+      const bits = bar.querySelectorAll('span, div, a, faceplate-tracker');
+      for (let i = 0; i < bits.length && i < 40; i++) {
+        if (AD_LABEL.test((bits[i].textContent || '').trim())) return true;
+      }
+    }
+    return false;
+  }
+
   function readPost(el) {
+    if (el.tagName === 'SHREDDIT-AD-POST') {
+      const title = el.getAttribute('post-title') || el.getAttribute('title') ||
+        text(el.querySelector('[slot="title"], h2, h3, a'));
+      return { title: cleanSpace(title), sub: '', text: title };
+    }
     if (el.tagName === 'SHREDDIT-POST') {
       if (isOpenedPost(el.getAttribute('id'), el.getAttribute('permalink'))) return null;
       const title = el.getAttribute('post-title') ||
@@ -274,14 +300,18 @@
   }
 
   function containerOf(el) {
-    if (el.tagName === 'SHREDDIT-POST') return el.closest('article') || el;
+    if (el.tagName === 'SHREDDIT-POST' || el.tagName === 'SHREDDIT-AD-POST') return el.closest('article') || el;
     return el;
+  }
+
+  function cleanSpace(t) {
+    return String(t || '').replace(/\s+/g, ' ').trim();
   }
 
   function apply(el) {
     const info = readPost(el);
     const box = containerOf(el);
-    const hit = info ? matcher(info) : null;
+    const hit = !info ? null : (settings.hideAds && isAd(el)) ? 'Reklám' : matcher(info);
     if (hit) {
       box.classList.add(HID);
       box.setAttribute('data-rsz', hit);
@@ -594,6 +624,11 @@ body.rpl-scroll-lock:has(.configured-xpromo),
 body.rpl-scroll-lock:has(shreddit-async-loader[bundlename="app_selector"]) {
   overflow: auto !important; position: static !important; height: auto !important;
 }`;
+
+  const ADS_CSS = `
+html shreddit-ad-post, html shreddit-dynamic-ad-link, html shreddit-comments-page-ad, html shreddit-sidebar-ad,
+html article:has(shreddit-ad-post), html article:has(shreddit-ad-post) + hr,
+html .thing.promotedlink { display: none !important; }`;
 
   // A Safari felső „Megnyitás a Reddit appban” sávja ebből a meta-címkéből készül.
   // Ha elég korán kikerül, a Safari nem mindig rajzolja ki (telepített appnál ritkán sikerül).
@@ -915,7 +950,8 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
     }
     const css = (settings.showHidden ? SHOW_CSS : HIDE_CSS) +
       (settings.hidePromos ? PROMO_CSS : '') +
-      (cardModeActive() ? cardCss() + `\n:root { --rsz-top: ${topPx}px; }` : '');
+      (cardModeActive() ? cardCss() + `\n:root { --rsz-top: ${topPx}px; }` : '') +
+      (settings.hideAds ? ADS_CSS : '');
     if (styleEl.textContent !== css) styleEl.textContent = css;
     if (!styleEl.isConnected) parent.appendChild(styleEl);
   }
@@ -1075,6 +1111,15 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
       save();
     });
 
+    const ads = mk('input', { type: 'checkbox', id: 'rsz-ads' });
+    ads.checked = settings.hideAds !== false;
+    ads.addEventListener('change', () => {
+      settings.hideAds = ads.checked;
+      ensureStyle();
+      rescanAll();
+      save();
+    });
+
     const promo = mk('input', { type: 'checkbox', id: 'rsz-promo' });
     promo.checked = settings.hidePromos !== false;
     promo.addEventListener('change', () => {
@@ -1122,6 +1167,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
         ]),
         mk('div', { class: 'row' }, [card, mk('label', { for: 'rsz-card', text: 'Kártyanézet: egy poszt egy képernyő, felfelé húzással lapozol, mint a TikTokon' })]),
         mk('div', { class: 'row' }, [show, mk('label', { for: 'rsz-show', text: 'Elrejtett posztok mutatása halványan, ellenőrzéshez' })]),
+        mk('div', { class: 'row' }, [ads, mk('label', { for: 'rsz-ads', text: 'Reklámposztok („Ad”, „Promoted”) elrejtése a feedből' })]),
         mk('div', { class: 'row' }, [promo, mk('label', { for: 'rsz-promo', text: 'A Reddit app-reklámjainak elrejtése (pl. „Get the Reddit app” sáv)' })]),
         mk('div', { class: 'list-title', text: 'Ezen az oldalon elrejtve: ' + items.length }),
         list,
@@ -1171,7 +1217,8 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
     // Nincs mentés a bővítményben (első indítás, vagy nincs GM): a helyi/alap lista megy bele.
     if (!stored) { save(); return; }
     if (stored.list !== settings.list || stored.showHidden !== settings.showHidden ||
-        stored.hidePromos !== settings.hidePromos || stored.cardMode !== settings.cardMode) {
+        stored.hidePromos !== settings.hidePromos || stored.hideAds !== settings.hideAds ||
+        stored.cardMode !== settings.cardMode) {
       settings = stored;
       matcher = buildMatcher(settings.list);
       applyShowClass();
@@ -1184,5 +1231,5 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
   });
 
   // Teszteléshez és hibakereséshez.
-  window.__redditSzuro = { norm, parseList, buildMatcher, migrate, rescanAll, version: '1.7.0' };
+  window.__redditSzuro = { norm, parseList, buildMatcher, migrate, rescanAll, version: '1.8.0' };
 })();

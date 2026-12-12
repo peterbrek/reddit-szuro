@@ -73,7 +73,11 @@ Egyszerre csak egy kártya látszik: a kártya kitölti a látható magasságot,
 
 A kártyák csak fel-le lapozhatók: oldalra nem húzhatók, és a kép vagy a link sem fogható meg. (A képernyő legszéléről indított oldalra húzás a Safari saját vissza/előre mozdulata, azt egy weboldal nem tudja letiltani.)
 
-Az elrejtett posztokat átugorja. A reklámposztok is külön kártyát kapnak, de azokat a Reddit rajzolja. A megnyitott poszt oldalán normál a görgetés. A betöltött posztok végén a lapozás lejjebb gördül, hogy a Reddit betöltse a következő adagot, és amint megjöttek, magától az elsőre lép. A beállítás eszközönként külön tárolódik.
+Az elrejtett posztokat átugorja. A reklámposztokat alapból kiszűri (lásd lent); ha ezt kikapcsolod, külön kártyát kapnak, de azokat a Reddit rajzolja. A megnyitott poszt oldalán normál a görgetés. A betöltött posztok végén a lapozás lejjebb gördül, hogy a Reddit betöltse a következő adagot, és amint megjöttek, magától az elsőre lép. A beállítás eszközönként külön tárolódik.
+
+### Reklámposztok
+
+A panelen a **Reklámposztok („Ad”, „Promoted”) elrejtése a feedből** kapcsoló alapból be van kapcsolva. A Reddit a reklámposztokat külön elemként küldi (`shreddit-ad-post`, `shreddit-dynamic-ad-link`); a szűrő ezeket, valamint az „Ad”, „Promoted”, „Hirdetés” vagy „Szponzorált” jelölésű posztokat elrejti, régi Redditen a „promoted” posztokat. Kártyanézetben a lapozás átugorja őket. Az elrejtett reklámok a 🙈 számlálóban és a panel listájában „Reklám” jelöléssel szerepelnek.
 
 ### App-reklámok
 
@@ -139,6 +143,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.8.0** (2026-12-12): a reklámposztok („Ad”, „Promoted”) kiszűrése a feedből, kapcsolóval.
 - **1.7.0** (2026-11-26): saját lapozás a Safari beugró görgetése helyett: húzás közben követi az ujjat, elengedve egy kártyát lép; görgő és billentyűzet is.
 - **1.6.1** (2026-11-26): javítva, hogy iPhone-on a kártyák újra beugranak (az 1.5.3–1.6.0 egy Safari-hiba miatt szabad görgetést okozott).
 - **1.6.0** (2026-11-26): egyszerre csak egy kártya látszik, a következő teteje nem lóg be.
