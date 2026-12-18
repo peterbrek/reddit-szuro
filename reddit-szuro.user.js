@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.8.0
+// @version      1.9.0
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -65,7 +65,8 @@
   const LIST_VERSION = 2;
 
   const DEFAULTS = {
-    list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, cardMode: false, listVersion: LIST_VERSION,
+    list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, blurNsfw: false, cardMode: false,
+    listVersion: LIST_VERSION,
   };
 
   const hasGM = typeof GM !== 'undefined' && GM && typeof GM.getValue === 'function';
@@ -80,6 +81,7 @@
           showHidden: !!obj.showHidden,
           hidePromos: obj.hidePromos !== false,
           hideAds: obj.hideAds !== false,
+          blurNsfw: !!obj.blurNsfw,
           cardMode: !!obj.cardMode,
           listVersion: obj.listVersion || 1,
         };
@@ -123,6 +125,7 @@
       showHidden: settings.showHidden,
       hidePromos: settings.hidePromos !== false,
       hideAds: settings.hideAds !== false,
+      blurNsfw: !!settings.blurNsfw,
       cardMode: !!settings.cardMode,
       listVersion: settings.listVersion || LIST_VERSION,
     });
@@ -419,7 +422,7 @@ a {
       const area = w * h;
       if (area && area < 300 * 300) return; // ikon, avatar, apró bélyegkép: kitöltve csak elmosódna
       if (!area && !GOOD_HOST.test(url)) return;
-      const score = area || 1;
+      const score = (area || 1) * (/[?&]blur=/i.test(url) ? 0.001 : 1); // az előre elmosott változat csak tartalék
       if (score > bestArea) { bestArea = score; best = url; }
     });
     if (best) return { type: 'image', src: best };
@@ -428,9 +431,13 @@ a {
     return null;
   }
 
-  function isSensitive(p) {
-    return ['nsfw', 'spoiler', 'is-nsfw', 'is-spoiler'].some((a) => p.hasAttribute(a) && p.getAttribute(a) !== 'false') ||
-      !!p.querySelector('shreddit-blurred-container');
+  const flag = (p, names) => names.some((a) => p.hasAttribute(a) && p.getAttribute(a) !== 'false');
+  function isSpoiler(p) {
+    return flag(p, ['spoiler', 'is-spoiler']);
+  }
+  function isNsfw(p) {
+    return flag(p, ['nsfw', 'is-nsfw', 'over-18', 'over18']) ||
+      (!isSpoiler(p) && !!p.querySelector('shreddit-blurred-container'));
   }
 
   function formatCount(n) {
@@ -493,10 +500,12 @@ a {
     const fullLink = p.querySelector('a[slot="full-post-link"]');
     const permalink = p.getAttribute('permalink') || (fullLink ? fullLink.getAttribute('href') : '') || '';
     const media = findMedia(p);
-    const sensitive = isSensitive(p);
+    const spoiler = isSpoiler(p);
+    const nsfw = isNsfw(p);
+    const blur = spoiler || (nsfw && !!settings.blurNsfw);
     const sub = p.getAttribute('subreddit-name') ||
       (p.getAttribute('subreddit-prefixed-name') || '').replace(/^r\//i, '');
-    const sig = JSON.stringify([title, sub, body, count, permalink, media, sensitive]);
+    const sig = JSON.stringify([title, sub, body, count, permalink, media, nsfw, spoiler, blur]);
 
     let host = box.querySelector(':scope > .rsz-card-host');
     if (host && host.dataset.sig === sig) return;
@@ -509,13 +518,13 @@ a {
     root.appendChild(mk('style', { text: CARD_UI_CSS }));
 
     const a = mk('a', { href: permalink ? new URL(permalink, location.origin).href : '#', 'aria-label': title });
-    if (sensitive) a.classList.add('blur');
+    if (blur) a.classList.add('blur');
     if (!media) {
       a.classList.add('textonly');
       const blank = mk('div', { class: 'blank' });
       blank.style.setProperty('--h', String(hueOf(sub || title)));
       a.appendChild(blank);
-    } else if (media.type === 'video' && canPlay(media.src) && !sensitive) {
+    } else if (media.type === 'video' && canPlay(media.src) && !blur) {
       const v = mk('video', { class: 'bg', muted: '', loop: '', playsinline: '', 'webkit-playsinline': '', preload: 'none' });
       v.muted = true;
       v.dataset.src = media.src;
@@ -531,7 +540,7 @@ a {
     const top = mk('div', { class: 'top' });
     const subRow = mk('div', { class: 'sub' });
     if (sub) subRow.appendChild(mk('span', { text: 'r/' + sub }));
-    if (sensitive) subRow.appendChild(mk('span', { class: 'tag', text: p.hasAttribute('spoiler') || p.hasAttribute('is-spoiler') ? 'Spoiler' : 'NSFW' }));
+    if (spoiler || nsfw) subRow.appendChild(mk('span', { class: 'tag', text: spoiler ? 'Spoiler' : 'NSFW' }));
     if (subRow.firstChild) top.appendChild(subRow);
     top.appendChild(mk('h2', { class: 'title', text: title }));
     a.appendChild(top);
@@ -1120,6 +1129,14 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
       save();
     });
 
+    const blurBox = mk('input', { type: 'checkbox', id: 'rsz-blur' });
+    blurBox.checked = !!settings.blurNsfw;
+    blurBox.addEventListener('change', () => {
+      settings.blurNsfw = blurBox.checked;
+      rescanAll();
+      save();
+    });
+
     const promo = mk('input', { type: 'checkbox', id: 'rsz-promo' });
     promo.checked = settings.hidePromos !== false;
     promo.addEventListener('change', () => {
@@ -1168,6 +1185,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
         mk('div', { class: 'row' }, [card, mk('label', { for: 'rsz-card', text: 'Kártyanézet: egy poszt egy képernyő, felfelé húzással lapozol, mint a TikTokon' })]),
         mk('div', { class: 'row' }, [show, mk('label', { for: 'rsz-show', text: 'Elrejtett posztok mutatása halványan, ellenőrzéshez' })]),
         mk('div', { class: 'row' }, [ads, mk('label', { for: 'rsz-ads', text: 'Reklámposztok („Ad”, „Promoted”) elrejtése a feedből' })]),
+        mk('div', { class: 'row' }, [blurBox, mk('label', { for: 'rsz-blur', text: 'NSFW-képek elmosása a kártyákon (a spoilerek mindig elmosva)' })]),
         mk('div', { class: 'row' }, [promo, mk('label', { for: 'rsz-promo', text: 'A Reddit app-reklámjainak elrejtése (pl. „Get the Reddit app” sáv)' })]),
         mk('div', { class: 'list-title', text: 'Ezen az oldalon elrejtve: ' + items.length }),
         list,
@@ -1218,6 +1236,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
     if (!stored) { save(); return; }
     if (stored.list !== settings.list || stored.showHidden !== settings.showHidden ||
         stored.hidePromos !== settings.hidePromos || stored.hideAds !== settings.hideAds ||
+        stored.blurNsfw !== settings.blurNsfw ||
         stored.cardMode !== settings.cardMode) {
       settings = stored;
       matcher = buildMatcher(settings.list);
@@ -1231,5 +1250,5 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
   });
 
   // Teszteléshez és hibakereséshez.
-  window.__redditSzuro = { norm, parseList, buildMatcher, migrate, rescanAll, version: '1.8.0' };
+  window.__redditSzuro = { norm, parseList, buildMatcher, migrate, rescanAll, version: '1.9.0' };
 })();

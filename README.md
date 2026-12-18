@@ -67,7 +67,7 @@ A kártyán csak ennyi van:
 
 A kártyára koppintva a poszt oldalára jutsz.
 
-Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW- és spoilerképeket elmosva, címkével mutatja. Ha a Safari nem tudja lejátszani a videót, a videó előnézeti képe lesz a háttér.
+Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Ha a Safari nem tudja lejátszani a videót, a videó előnézeti képe lesz a háttér.
 
 Egyszerre csak egy kártya látszik: a kártya kitölti a látható magasságot, és az a kártya, amelyikből csak egy kis csík látszik (például az átlátszó Safari-eszköztár mögött), rejtve marad. Húzás közben a beúszó kártya hamar megjelenik.
 
@@ -143,6 +143,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.9.0** (2026-12-18): a kártyákon az NSFW-képek alapból élesen jelennek meg, elmosásuk kapcsolóval kérhető; a spoilerek elmosva maradnak.
 - **1.8.0** (2026-12-12): a reklámposztok („Ad”, „Promoted”) kiszűrése a feedből, kapcsolóval.
 - **1.7.0** (2026-11-26): saját lapozás a Safari beugró görgetése helyett: húzás közben követi az ujjat, elengedve egy kártyát lép; görgő és billentyűzet is.
 - **1.6.1** (2026-11-26): javítva, hogy iPhone-on a kártyák újra beugranak (az 1.5.3–1.6.0 egy Safari-hiba miatt szabad görgetést okozott).
