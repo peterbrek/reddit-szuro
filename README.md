@@ -67,7 +67,7 @@ A kártyán csak ennyi van:
 
 A kártyára koppintva a poszt oldalára jutsz.
 
-Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Ha a Safari nem tudja lejátszani a videót, a videó előnézeti képe lesz a háttér.
+Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét, hanem középen, kicsiben mutatja.
 
 Egyszerre csak egy kártya látszik: a kártya kitölti a látható magasságot, és az a kártya, amelyikből csak egy kis csík látszik (például az átlátszó Safari-eszköztár mögött), rejtve marad. Húzás közben a beúszó kártya hamar megjelenik.
 
@@ -84,6 +84,10 @@ A panelen a **Reklámposztok („Ad”, „Promoted”) elrejtése a feedből** 
 A panelen **A Reddit app-reklámjainak elrejtése** kapcsoló alapból be van kapcsolva. Ez eltünteti a Reddit saját app-ajánlóit: az alsó „Get the Reddit app” sávot, a fejléc „Open app” gombját és a teljes képernyős „Open in app / Continue in browser” ablakot. Ha ezek letiltanák a görgetést, újra engedélyezi.
 
 A felső, magyar nyelvű „Megnyitás a Reddit appban” sávot nem a Reddit rajzolja, hanem a Safari (Smart App Banner), mert a Reddit app telepítve van. A szűrő kiveszi az oldalból azt a jelzést, amiből a Safari ezt a sávot készíti, de telepített appnál a Safari általában így is megjeleníti. Biztosan csak akkor tűnik el, ha törlöd a Reddit appot.
+
+### Hibajelentés
+
+Ha egy kártya kép vagy videó nélkül marad, a 🙈 panelen a **Kép nélküli kártyák adatainak másolása** gomb kimásolja az ilyen kártyák szerkezetét (a poszt címe, szerzője és subredditje nélkül). Ezt Claude-nak elküldve pontosan arra a fajtára lehet javítani a képkeresést.
 
 ### Alap lista
 
@@ -143,6 +147,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.10.0** (2026-12-19): a videók megjelennek a kártyákon (a lejátszható cím a poszt linkjéből is), alaposabb képkeresés, ▶ jeles tartalék kártya, YouTube-előnézet, hibajelentés gomb.
 - **1.9.0** (2026-12-18): a kártyákon az NSFW-képek alapból élesen jelennek meg, elmosásuk kapcsolóval kérhető; a spoilerek elmosva maradnak.
 - **1.8.0** (2026-12-12): a reklámposztok („Ad”, „Promoted”) kiszűrése a feedből, kapcsolóval.
 - **1.7.0** (2026-11-26): saját lapozás a Safari beugró görgetése helyett: húzás közben követi az ujjat, elengedve egy kártyát lép; görgő és billentyűzet is.
