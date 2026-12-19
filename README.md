@@ -58,6 +58,8 @@ A kis- és nagybetű és az ékezet nem számít (`putyin` = Putyin). Emiatt egy
 
 A panelen, a többi kapcsoló között a **Kártyanézet** kapcsolóval a feed TikTok-szerű lesz: minden poszt egy képernyőnyi kártya. Húzás közben a kártya követi az ujjadat; elengedéskor egy határozott húzás vagy gyors pöccintés a következő (lefelé húzva az előző) kártyára lép, egy rövid húzás visszaugrik. Macen a görgő vagy a trackpad egy mozdulata, illetve a le/fel nyíl, PageDown/PageUp és a szóköz lapoz egy kártyát.
 
+Lapozás után a kártya teteje 8 pixellel a látható rész teteje alá kerül. A szűrő a lapozás után kétszer is megnézi, hogy a kártya tényleg ott van-e, és ha elcsúszott (mert a Safari menet közben átméretezte a sávjait, vagy a Reddit betöltött valamit fölötte), visszaigazítja. A képernyő méretének változásakor ugyanannál a kártyánál marad.
+
 A kártyán csak ennyi van:
 
 - **felül** a subreddit neve, alatta nagy betűkkel a poszt címe (legfeljebb hat sor, a hosszabb „…”-tal végződik);
@@ -89,7 +91,7 @@ A felső, magyar nyelvű „Megnyitás a Reddit appban” sávot nem a Reddit ra
 
 ### Hibajelentés
 
-Ha egy kártya kép vagy videó nélkül marad, a 🙈 panelen a **Kép nélküli kártyák adatainak másolása** gomb kimásolja az ilyen kártyák szerkezetét (a poszt címe, szerzője, subredditje, linkje és a profilképek nélkül; a címekből csak a szerver neve és a fájl fajtája marad, pl. `https://www.redgifs.com/ifr/…`). A sima szöveges posztok nincsenek benne. A jelentés azt is megmutatja, hogy a Reddit kiadja-e a posztok adatait. Ezt Claude-nak elküldve pontosan arra a fajtára lehet javítani a képkeresést.
+A 🙈 panelen a **Hibajelentés másolása** gomb kimásolja a képernyő és az aktuális kártya méreteit és helyzetét (ha egy kártya rossz helyre kerül), valamint a kép vagy videó nélkül maradt kártyák szerkezetét (a poszt címe, szerzője, subredditje, linkje és a profilképek nélkül; a címekből csak a szerver neve és a fájl fajtája marad, pl. `https://www.redgifs.com/ifr/…`). A sima szöveges posztok nincsenek benne. A jelentés azt is megmutatja, hogy a Reddit kiadja-e a posztok adatait. Ezt Claude-nak elküldve pontosan arra a fajtára lehet javítani a képkeresést.
 
 ### Alap lista
 
@@ -149,6 +151,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.11.2** (2026-12-19): lapozás után a kártya mindig ugyanoda kerül (ha elcsúszik, visszaigazodik); a képernyő átméretezésekor ugyanannál a kártyánál marad; a feed végén, ha nem jön új poszt, az utolsó kártya visszaáll; a hibajelentésben a képernyő és a kártya helyzete is benne van.
 - **1.11.1** (2026-12-19): a panel fejlécében látszik a telepített verzió száma.
 - **1.11.0** (2026-12-19): külső lejátszós videók (pl. RedGIFs) a kártyán; ha a feedben csak kis bélyegkép van vagy semmi, a poszt adatai a Reddittől (nagy kép, szövegbe ágyazott kép, videó); a kis bélyegkép mögött elmosott háttér; a hibajelentésből kimarad a poszt linkje, a profilkép és a sima szöveges posztok.
 - **1.10.0** (2026-12-19): a videók megjelennek a kártyákon (a lejátszható cím a poszt linkjéből is), alaposabb képkeresés, ▶ jeles tartalék kártya, YouTube-előnézet, hibajelentés gomb.

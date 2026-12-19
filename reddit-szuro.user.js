@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.11.1
+// @version      1.11.2
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -63,7 +63,7 @@
   // A lista változata. Ha nő, a már elmentett listákon is lefut a frissítés (migrate),
   // a saját sorok megmaradnak.
   const LIST_VERSION = 2;
-  const VERSION = '1.11.1';
+  const VERSION = '1.11.2';
 
   const DEFAULTS = {
     list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, blurNsfw: false, cardMode: false,
@@ -773,6 +773,36 @@ a {
   }
   const redactText = (t) => String(t || '').replace(/https?:\/\/[^\s"'<>]+/gi, redactUrl);
 
+  // A kártyák elhelyezéséhez: mekkora a látható rész, hol áll az aktuális kártya.
+  function viewInfo() {
+    const vv = window.visualViewport;
+    let safeTop = 0;
+    if (document.body) {
+      const probe = mk('div', { style: 'position:fixed;top:0;left:0;width:1px;height:env(safe-area-inset-top);visibility:hidden;pointer-events:none' });
+      document.body.appendChild(probe);
+      safeTop = probe.offsetHeight;
+      probe.remove();
+    }
+    const cards = pageCards();
+    const c = curCard && curCard.isConnected ? curCard : cards[nearestIndex(cards, window.scrollY)];
+    const r = c ? c.getBoundingClientRect() : null;
+    const vmeta = document.querySelector('meta[name="viewport"]');
+    return {
+      kartyanezet: cardModeActive(),
+      ablakMagassag: window.innerHeight,
+      lathatoMagassag: vv ? Math.round(vv.height) : null,
+      lathatoEltolas: vv ? Math.round(vv.offsetTop) : null,
+      kepernyoMagassag: screen.height,
+      biztonsagiSavFelul: safeTop,
+      redditFejlec: topPx,
+      gorgetes: Math.round(window.scrollY),
+      kartyaTeteje: r ? Math.round(r.top) : null,
+      kartyaMagassag: r ? Math.round(r.height) : null,
+      kartyaSorszama: c ? cards.indexOf(c) : null,
+      viewport: vmeta ? vmeta.getAttribute('content') : '',
+    };
+  }
+
   function mediaReport() {
     const out = [];
     const counts = {};
@@ -819,7 +849,7 @@ a {
     });
     return {
       verzio: VERSION, oldal: location.pathname.split('/').slice(0, 2).join('/') || '/', bongeszo: navigator.userAgent,
-      kartyafajtak: counts, kiegeszites: enrichState, kartyak: out,
+      nezet: viewInfo(), kartyafajtak: counts, kiegeszites: enrichState, kartyak: out,
     };
   }
 
@@ -1219,20 +1249,52 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
     anim = 0;
   }
 
-  function scrollToY(y, dur) {
+  function scrollToY(y, dur, done) {
     stopAnim();
     const from = window.scrollY;
     const to = Math.max(0, Math.min(Math.round(y), maxScroll()));
     const dist = to - from;
-    if (!dist) return;
+    if (!dist) { if (done) done(); return; }
     const t0 = performance.now();
     const step = (now) => {
       const t = Math.min(1, (now - t0) / dur);
       const e = 1 - Math.pow(1 - t, 3);
       window.scrollTo(0, from + dist * e);
       anim = t < 1 ? requestAnimationFrame(step) : 0;
+      if (!anim && done) done();
     };
     anim = requestAnimationFrame(step);
+  }
+
+  // Az a kártya, amelyikre utoljára lapoztunk. Lapozás után kétszer is megnézzük, hogy
+  // tényleg a helyén van-e: a Safari menet közben átméretezheti a sávjait (ettől a
+  // kártyák magassága is változik), és a Reddit is betölthet valamit fölötte. Ha a
+  // kártya elcsúszott, visszaigazítjuk.
+  let curCard = null;
+  let settleTimers = [];
+
+  function settle(card) {
+    settleTimers.forEach(clearTimeout);
+    const check = () => {
+      if (touch || anim || card !== curCard || !card.isConnected || !cardModeActive()) return;
+      const y = Math.min(cardY(card), maxScroll());
+      if (Math.abs(window.scrollY - y) > 2) scrollToY(y, 160);
+    };
+    settleTimers = [setTimeout(check, 90), setTimeout(check, 450)];
+  }
+
+  function scrollToCard(card, dur) {
+    curCard = card;
+    scrollToY(cardY(card), dur, () => settle(card));
+  }
+
+  // A képernyő méretének változásakor (a Safari sávjai, elforgatás) az aktuális kártyához
+  // igazítunk, nem a görgetési helyzethez legközelebbihez.
+  function realign() {
+    if (!cardModeActive() || touch || anim) return;
+    if (ui && ui.backdrop) return; // nyitott panelnél (gépelés, billentyűzet) nem mozdítjuk
+    if (curCard && curCard.isConnected && curCard.offsetHeight > 0) scrollToCard(curCard, 160);
+    else go(0);
   }
 
   // dir: +1 következő, -1 előző, 0 a legközelebbire vissza; fromY: ahonnan a mozdulat indult.
@@ -1241,17 +1303,18 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
     if (!cards.length) return;
     const i = nearestIndex(cards, fromY === undefined ? window.scrollY : fromY);
     const j = i + dir;
-    if (j < 0) { scrollToY(0, 260); return; }
+    if (j < 0) { curCard = cards[0]; scrollToY(0, 260, () => settle(cards[0])); return; }
     if (j >= cards.length) {
       // A végén lejjebb gördülünk, hogy a Reddit betöltse a következő adagot;
       // amint megjönnek az új kártyák, magától az elsőre lapozunk.
       pendingFrom = cards.length;
       clearTimeout(pendingTimer);
-      pendingTimer = setTimeout(() => { pendingFrom = -1; }, 10000);
+      // Ha 4 másodpercen belül nem jön új poszt, az utolsó kártya visszaáll a helyére.
+      pendingTimer = setTimeout(() => { if (pendingFrom >= 0) { pendingFrom = -1; realign(); } }, 4000);
       scrollToY(maxScroll(), 320);
       return;
     }
-    scrollToY(cardY(cards[j]), dir ? 320 : 220);
+    scrollToCard(cards[j], dir ? 320 : 220);
   }
 
   function checkPending() {
@@ -1260,7 +1323,7 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
     if (cards.length > pendingFrom) {
       const k = pendingFrom;
       pendingFrom = -1;
-      scrollToY(cardY(cards[k]), 320);
+      scrollToCard(cards[k], 320);
     }
   }
 
@@ -1569,23 +1632,20 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
     });
 
     const reportOut = mk('p', { class: 'empty' });
-    const reportBtn = mk('button', { class: 'report', type: 'button', text: 'Kép nélküli kártyák adatainak másolása' });
+    const reportBtn = mk('button', { class: 'report', type: 'button', text: 'Hibajelentés másolása' });
     const reportArea = mk('div', null, [reportBtn, reportOut]);
     reportBtn.addEventListener('click', () => {
       const rep = mediaReport();
       const json = JSON.stringify(rep, null, 1);
-      if (!rep.kartyak.length) {
-        reportOut.textContent = 'Ezen az oldalon most nincs kép vagy videó nélkül maradt kártya. Görgess oda, ahol ilyet látsz, és próbáld újra.';
-        return;
-      }
+      const what = rep.kartyak.length ? 'a képernyő és ' + rep.kartyak.length + ' kép nélküli kártya adatai' : 'a képernyő és a kártya helyzete';
       const shown = () => {
-        reportOut.textContent = rep.kartyak.length + ' kártya adatai. Ha nem másolódott ki magától, jelöld ki és másold ki innen, majd küldd el Claude-nak:';
+        reportOut.textContent = 'Elkészült (' + what + '). Ha nem másolódott ki magától, jelöld ki és másold ki innen, majd küldd el Claude-nak:';
         const ta = mk('textarea', { readonly: '', class: 'report-text' });
         ta.value = json;
         reportOut.appendChild(ta);
         ta.focus(); ta.select();
       };
-      const done = () => { reportOut.textContent = 'Kimásolva (' + rep.kartyak.length + ' kártya). Illeszd be a beszélgetésbe Claude-nak.'; };
+      const done = () => { reportOut.textContent = 'Kimásolva (' + what + '). Illeszd be a beszélgetésbe Claude-nak.'; };
       try {
         navigator.clipboard.writeText(json).then(done, shown);
       } catch (e) { shown(); }
@@ -1666,10 +1726,12 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
 
   const onReady = () => { ensureUi(); rescanAll(); measureTop(); };
   let resizeTimer = 0;
-  window.addEventListener('resize', () => {
+  const onResize = () => {
     clearTimeout(resizeTimer);
-    resizeTimer = setTimeout(() => { measureTop(); if (cardModeActive()) go(0); }, 250);
-  });
+    resizeTimer = setTimeout(() => { measureTop(); realign(); }, 150);
+  };
+  window.addEventListener('resize', onResize);
+  if (window.visualViewport) window.visualViewport.addEventListener('resize', onResize);
   window.addEventListener('popstate', () => { lastPath = location.pathname; ensureStyle(); });
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', onReady, { once: true });
   else onReady();
