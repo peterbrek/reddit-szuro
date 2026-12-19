@@ -1,6 +1,6 @@
 # Reddit-szűrő
 
-Böngészős kiegészítő (userscript), amely a reddit.com feedjéből elrejti azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek. A saját Reddit-belépéseddel, a böngészőben fut. Adatot nem küld sehová, és a Reddit API-ját sem használja.
+Böngészős kiegészítő (userscript), amely a reddit.com feedjéből elrejti azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek. A saját Reddit-belépéseddel, a böngészőben fut. Adatot nem küld sehová. Fejlesztői API-kulcs nem kell hozzá: kártyanézetben, ha egy poszthoz hiányzik a kép, csak a reddit.com saját posztadatait kéri el, ugyanarról az oldalról.
 
 | Fájl | Hova kerül | Mi ez |
 |---|---|---|
