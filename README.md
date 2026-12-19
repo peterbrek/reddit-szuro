@@ -145,10 +145,11 @@ A kártyanézet lapozását a szkript maga végzi (érintés, görgő és billen
 
 ## Frissítés
 
-A szkript fejlécében benne van a frissítési cím, így a Userscripts és a Tampermonkey innen tölti le az új verziót. Ha egy javítás nem jön meg magától, nyisd meg újra a telepítőlinket, és telepítsd rá a régire. A kulcsszólistád megmarad. Ha egy új verzió az alap listán is változtat, azt a változást a már elmentett listádon is elvégzi, a saját sorodhoz nem nyúl.
+A szkript fejlécében benne van a frissítési cím, így a Userscripts és a Tampermonkey innen tölti le az új verziót. A telepített verzió száma a 🙈 panel fejlécében, a cím mellett látszik. Ha egy javítás nem jön meg magától, nyisd meg újra a telepítőlinket, és telepítsd rá a régire. A kulcsszólistád megmarad. Ha egy új verzió az alap listán is változtat, azt a változást a már elmentett listádon is elvégzi, a saját sorodhoz nem nyúl.
 
 ## Verziók
 
+- **1.11.1** (2026-12-19): a panel fejlécében látszik a telepített verzió száma.
 - **1.11.0** (2026-12-19): külső lejátszós videók (pl. RedGIFs) a kártyán; ha a feedben csak kis bélyegkép van vagy semmi, a poszt adatai a Reddittől (nagy kép, szövegbe ágyazott kép, videó); a kis bélyegkép mögött elmosott háttér; a hibajelentésből kimarad a poszt linkje, a profilkép és a sima szöveges posztok.
 - **1.10.0** (2026-12-19): a videók megjelennek a kártyákon (a lejátszható cím a poszt linkjéből is), alaposabb képkeresés, ▶ jeles tartalék kártya, YouTube-előnézet, hibajelentés gomb.
 - **1.9.0** (2026-12-18): a kártyákon az NSFW-képek alapból élesen jelennek meg, elmosásuk kapcsolóval kérhető; a spoilerek elmosva maradnak.

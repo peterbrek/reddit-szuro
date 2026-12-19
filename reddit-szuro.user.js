@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.11.0
+// @version      1.11.1
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -63,7 +63,7 @@
   // A lista változata. Ha nő, a már elmentett listákon is lefut a frissítés (migrate),
   // a saját sorok megmaradnak.
   const LIST_VERSION = 2;
-  const VERSION = '1.11.0';
+  const VERSION = '1.11.1';
 
   const DEFAULTS = {
     list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, blurNsfw: false, cardMode: false,
@@ -1430,6 +1430,7 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
 }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 10px; }
 h2 { margin: 0; font-size: 19px; font-weight: 700; }
+.ver { margin-left: 8px; font-size: 13px; font-weight: 500; opacity: .5; }
 .x { border: 0; background: transparent; color: inherit; font-size: 22px; line-height: 1; padding: 4px 8px; cursor: pointer; opacity: .6; }
 label.t { display: block; font-weight: 600; margin-bottom: 6px; }
 textarea {
@@ -1613,7 +1614,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
 
     const panel = mk('div', { class: 'panel', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Reddit-szűrő' }, [
       mk('div', { class: 'head' }, [
-        mk('h2', { text: 'Reddit-szűrő' }),
+        mk('h2', null, ['Reddit-szűrő', mk('span', { class: 'ver', text: VERSION })]),
         mk('button', { class: 'x', type: 'button', 'aria-label': 'Bezárás', text: '✕', onclick: close }),
       ]),
       mk('div', { class: 'scroll' }, [
