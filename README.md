@@ -1,6 +1,6 @@
 # Reddit-szűrő
 
-Böngészős kiegészítő (userscript), amely a reddit.com feedjéből elrejti azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek. A saját Reddit-belépéseddel, a böngészőben fut. Adatot nem küld sehová. Fejlesztői API-kulcs nem kell hozzá: kártyanézetben, ha egy poszthoz hiányzik a kép, csak a reddit.com saját posztadatait kéri el, ugyanarról az oldalról.
+Böngészős kiegészítő (userscript), amely a reddit.com feedjéből elrejti azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek. A saját Reddit-belépéseddel, a böngészőben fut. Adatot nem küld sehová. Fejlesztői API-kulcs nem kell hozzá: kártyanézetben, ha egy poszthoz hiányzik a kép, a háttérben betölti a poszt saját reddit.com-os oldalát, és onnan veszi a nagyobb képet.
 
 | Fájl | Hova kerül | Mi ez |
 |---|---|---|
@@ -64,14 +64,13 @@ A kártyán csak ennyi van:
 
 - **felül** a subreddit neve, alatta nagy betűkkel a poszt címe (legfeljebb hat sor, a hosszabb „…”-tal végződik);
 - **a háttérben, kitöltve** a poszt képe vagy videója (a videó némítva, ismétlődve megy, és csak akkor játszik, amikor a kártya látszik);
-- **alul** a poszt szövege kisebb betűvel, legfeljebb 200 karakter (a hosszabbat szóhatáron levágja, „…”-tal), alatta sötét színátmenettel, hogy olvasható legyen;
-- **jobb alul** a hozzászólások száma.
+- **alul** a poszt szövege kisebb betűvel, legfeljebb 200 karakter (a hosszabbat szóhatáron levágja, „…”-tal), alatta sötét színátmenettel, hogy olvasható legyen.
 
 A kártyára koppintva a poszt oldalára jutsz.
 
 Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). Külső lejátszós videóknál (pl. RedGIFs, Streamable) a kártya hátterében ugyanaz a beágyazott lejátszó fut, amit a Reddit is mutat. Ez csak a látható kártyán és a szomszédain töltődik be, a koppintást és a lapozást nem veszi el. YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét: középen, kicsiben mutatja, mögötte a kép elmosott, kinagyított változatával.
 
-Ha a feedben nincs elég adat a kártyához (csak kis bélyegkép, külső videó előnézet nélkül, szövegbe ágyazott kép, lejátszó nélküli videó), a szűrő a poszt adatait elkéri a Reddittől: ugyanarról az oldalról, a bejelentkezéseddel, csak a látható és a következő kártyához, egyszerre egyet. Ha a Reddit ezt nem engedi, a munkamenet végéig nem próbálja újra, és a kártya a feed adataiból készül.
+Ha a feedben nincs elég adat a kártyához (csak kis bélyegkép, például egy belinkelt cikknél; külső videó előnézet nélkül; szövegbe ágyazott kép; lejátszó nélküli videó), a szűrő a háttérben betölti a poszt saját oldalát (ugyanazt, amit koppintásra látnál, a bejelentkezéseddel), és onnan veszi a nagyobb képet: a poszt képeit, illetve a megosztási előnézet képét. A Reddit generált megosztókártyáját (rajta a címmel) kihagyja. Csak a poszt végéig olvassa az oldalt, a hozzászólásokat nem tölti le, és csak a látható és a következő kártyához kéri, egyszerre egyet. Ha a Reddit ezt nem engedi, a munkamenet végéig nem próbálja újra, és a kártya a feed adataiból készül.
 
 Egyszerre csak egy kártya látszik: a kártya kitölti a látható magasságot, és az a kártya, amelyikből csak egy kis csík látszik (például az átlátszó Safari-eszköztár mögött), rejtve marad. Húzás közben a beúszó kártya hamar megjelenik.
 
@@ -151,6 +150,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.12.0** (2026-12-19): a beállítópanel teteje nem csúszik a Safari címsora alá; a kártyákon nincs hozzászólásszám; a belinkelt cikkek és a szövegbe ágyazott képek nagy képét a poszt saját oldaláról veszi (a Reddit az adatlekérést 403-mal tiltja).
 - **1.11.2** (2026-12-19): lapozás után a kártya mindig ugyanoda kerül (ha elcsúszik, visszaigazodik); a képernyő átméretezésekor ugyanannál a kártyánál marad; a feed végén, ha nem jön új poszt, az utolsó kártya visszaáll; a hibajelentésben a képernyő és a kártya helyzete is benne van.
 - **1.11.1** (2026-12-19): a panel fejlécében látszik a telepített verzió száma.
 - **1.11.0** (2026-12-19): külső lejátszós videók (pl. RedGIFs) a kártyán; ha a feedben csak kis bélyegkép van vagy semmi, a poszt adatai a Reddittől (nagy kép, szövegbe ágyazott kép, videó); a kis bélyegkép mögött elmosott háttér; a hibajelentésből kimarad a poszt linkje, a profilkép és a sima szöveges posztok.

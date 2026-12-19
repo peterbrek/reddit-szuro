@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.11.2
+// @version      1.12.0
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -63,7 +63,7 @@
   // A lista változata. Ha nő, a már elmentett listákon is lefut a frissítés (migrate),
   // a saját sorok megmaradnak.
   const LIST_VERSION = 2;
-  const VERSION = '1.11.2';
+  const VERSION = '1.12.0';
 
   const DEFAULTS = {
     list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, blurNsfw: false, cardMode: false,
@@ -373,16 +373,10 @@ a {
   padding: 72px 18px 18px;
   background: linear-gradient(rgba(0,0,0,0), rgba(0,0,0,.55) 35%, rgba(0,0,0,.88));
 }
-.text { margin: 0 0 12px; font-size: 14px; line-height: 1.45; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
+.text { margin: 0; font-size: 14px; line-height: 1.45; text-shadow: 0 1px 2px rgba(0,0,0,.4); }
 .textonly .text { font-size: 15px; }
-.meta { display: flex; justify-content: flex-end; }
-.comments { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px;
-  background: rgba(255,255,255,.16); font-size: 15px; font-weight: 600;
-  -webkit-backdrop-filter: blur(8px); backdrop-filter: blur(8px); }
-.comments svg { width: 18px; height: 18px; }
 @media (pointer: coarse) { .bottom { padding-bottom: 76px; } }`;
 
-  const COMMENT_ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M12 3c5 0 9 3.6 9 8s-4 8-9 8c-1.2 0-2.3-.2-3.4-.5L3 20l1.6-4.2C3.6 14.4 3 12.8 3 11c0-4.4 4-8 9-8z"/></svg>';
 
   function cleanText(t) {
     return String(t || '').replace(/\s+/g, ' ').trim();
@@ -541,16 +535,19 @@ a {
 
   // ---------------------------------------------------------------------------
   // Kiegészítés: ha a feedben nincs elég a kártyához (csak kis bélyegkép, külső videó
-  // előnézet nélkül, szövegbe ágyazott kép), a szűrő a poszt adatait elkéri a Reddittől
-  // (ugyanarról az oldalról, a bejelentkezéseddel). Csak a látható és a következő kártyához,
-  // egyszerre egyet. Ha a Reddit ezt nem engedi, a szűrő ebben a munkamenetben nem próbálja újra.
+  // előnézet nélkül, szövegbe ágyazott kép), a szűrő a háttérben betölti a poszt saját
+  // oldalát (ugyanazt, amit koppintásra látnál, a bejelentkezéseddel), és onnan veszi a
+  // nagyobb képet. Csak a poszt végéig olvassa (a hozzászólásokat nem), csak a látható és a
+  // következő kártyához, egyszerre egyet. Ha a Reddit ezt nem engedi, a szűrő ebben a
+  // munkamenetben nem próbálja újra.
   // ---------------------------------------------------------------------------
 
-  const enriched = new Map(); // poszt-azonosító -> { image, w, h, videos } | null
+  const enriched = new Map(); // poszt-azonosító -> { image, w, h, videos, cands } | null
   const enrichQueue = [];
   let enrichBusy = false;
   let enrichOff = false;
   let enrichState = 'nem volt rá szükség';
+  let pageMisses = 0;
 
   function postId(p) {
     const m = (p.getAttribute('permalink') || '').match(/\/comments\/([a-z0-9]+)/i);
@@ -559,49 +556,53 @@ a {
     return /^t3_[a-z0-9]+$/i.test(id) ? id.slice(3).toLowerCase() : '';
   }
 
-  function parseEnrich(j) {
-    const d = j && j.data && j.data.children && j.data.children[0] && j.data.children[0].data;
-    if (!d) return null;
-    const imgs = [];
-    const videos = [];
-    const okUrl = (u) => /^https:\/\//i.test(u) || u.indexOf(location.origin + '/') === 0;
-    const addImg = (url, w, h) => { url = unescapeUrl(url); if (okUrl(url) && !BAD_IMG.test(url)) imgs.push({ url, w: +w || 0, h: +h || 0 }); };
-    const addVid = (url) => { url = unescapeUrl(url); if (okUrl(url) && videos.indexOf(url) === -1) videos.push(url); };
-    const pick = (list, srcItem) => {
-      const sorted = (list || []).filter((r) => r && r.url).sort((a, b) => (a.width || 0) - (b.width || 0));
-      return sorted.find((r) => (r.width || 0) >= 1080) || srcItem || sorted[sorted.length - 1];
-    };
-    for (const s of [d].concat(d.crosspost_parent_list || [])) {
-      const media = s.secure_media || s.media || {};
-      const rv = media.reddit_video || (s.preview && s.preview.reddit_video_preview);
-      if (rv) { addVid(rv.hls_url); addVid(rv.fallback_url); }
-      const im = s.preview && s.preview.images && s.preview.images[0];
-      if (im) {
-        const mp4 = im.variants && im.variants.mp4 && im.variants.mp4.source;
-        if (mp4) addVid(mp4.url);
-        const best = pick(im.resolutions, im.source);
-        if (best) addImg(best.url, best.width, best.height);
+  const okUrl = (u) => /^https:\/\//i.test(u) || u.indexOf(location.origin + '/') === 0;
+
+  // A poszt oldalának eleje a poszt végéig; a hozzászólásokat már nem töltjük le.
+  async function readUntilPostEnd(res) {
+    if (!res.body || !res.body.getReader || typeof TextDecoder === 'undefined') return res.text();
+    const reader = res.body.getReader();
+    const dec = new TextDecoder();
+    let html = '';
+    for (;;) {
+      const r = await reader.read();
+      if (r.done) break;
+      html += dec.decode(r.value, { stream: true });
+      if (html.indexOf('</shreddit-post>') !== -1 || html.length > 1500000) {
+        try { reader.cancel(); } catch (e) { /* mindegy */ }
+        break;
       }
-      if (media.oembed && media.oembed.thumbnail_url) addImg(media.oembed.thumbnail_url, media.oembed.thumbnail_width, media.oembed.thumbnail_height);
-      const meta = s.media_metadata;
-      if (meta) {
-        const order = s.gallery_data && s.gallery_data.items ? s.gallery_data.items.map((x) => x.media_id) : Object.keys(meta);
-        for (const key of order) {
-          const m = meta[key];
-          if (!m || m.status === 'failed' || !m.s) continue;
-          if (m.s.mp4) addVid(m.s.mp4);
-          const best = pick((m.p || []).map((r) => ({ url: r.u, width: r.x, height: r.y })), m.s.u ? { url: m.s.u, width: m.s.x, height: m.s.y } : null);
-          if (best) addImg(best.url, best.width, best.height);
-          else if (m.s.gif) addImg(m.s.gif, m.s.x, m.s.y);
-          break;
-        }
-      }
-      const dest = s.url_overridden_by_dest || s.url || '';
-      if (/\.(jpe?g|png|gif|webp)(\?|$)/i.test(dest) || /^https:\/\/i\.redd\.it\//i.test(dest)) addImg(dest, 1200, 1200);
     }
-    const best = imgs.map((c) => ({ c, s: scoreImage(c) })).sort((a, b) => b.s - a.s)[0];
-    if (!best && !videos.length) return null;
-    return { image: best ? best.c.url : '', w: best ? best.c.w : 0, h: best ? best.c.h : 0, videos };
+    return html;
+  }
+
+  // A betöltött oldalból: a poszt képei és videói, valamint a megosztási előnézet képe
+  // (og:image). A Reddit generált megosztókártyáját (share.redd.it, rajta a címmel) kihagyjuk.
+  function mediaFromPage(html, id) {
+    const doc = new DOMParser().parseFromString(html, 'text/html');
+    const post = doc.querySelector('shreddit-post[id="t3_' + id + '"]') || doc.querySelector('shreddit-post');
+    const cands = [];
+    const videos = [];
+    if (post) {
+      const roots = mediaRoots(post);
+      imageCandidates(post, roots).forEach((c) => cands.push({ url: c.url, w: c.w, h: c.h, from: 'poszt' }));
+      const vs = videoSources(post, roots);
+      vs.list.forEach((u) => { if (okUrl(u) && videos.indexOf(u) === -1) videos.push(u); });
+      if (vs.poster && okUrl(vs.poster)) cands.push({ url: vs.poster, w: 0, h: 0, from: 'poszt' });
+    }
+    const meta = (name) => {
+      const m = doc.querySelector('meta[property="' + name + '"], meta[name="' + name + '"]');
+      return m ? m.getAttribute('content') || '' : '';
+    };
+    const og = unescapeUrl(meta('og:image'));
+    if (og && okUrl(og) && !BAD_IMG.test(og) && !/share\.redd\.it/i.test(og)) {
+      cands.push({ url: og, w: parseInt(meta('og:image:width'), 10) || 0, h: parseInt(meta('og:image:height'), 10) || 0, from: 'og' });
+    }
+    const best = cands.map((c) => ({ c, s: scoreImage(c) })).sort((a, b) => b.s - a.s)[0];
+    return {
+      found: !!post,
+      data: best || videos.length ? { image: best ? best.c.url : '', w: best ? best.c.w : 0, h: best ? best.c.h : 0, videos, cands: cands.slice(0, 6) } : null,
+    };
   }
 
   function needsEnrich(p, kind) {
@@ -614,39 +615,42 @@ a {
     const p = box.querySelector('shreddit-post');
     if (!p || !needsEnrich(p, box.getAttribute('data-rsz-media') || '')) return;
     const id = postId(p);
-    if (!id || enriched.has(id) || enrichQueue.indexOf(id) !== -1 || enrichQueue.length > 6) return;
-    enrichQueue.push(id);
+    if (!id || enriched.has(id) || enrichQueue.some((q) => q.id === id) || enrichQueue.length > 6) return;
+    const link = p.getAttribute('permalink') || '';
+    enrichQueue.push({ id, url: /^\/r\/[^/]+\/comments\//.test(link) ? link : '/comments/' + id + '/' });
     pumpEnrich();
+  }
+
+  function stopEnrich(state) {
+    enrichOff = true;
+    enrichQueue.length = 0;
+    enrichState = state;
   }
 
   async function pumpEnrich() {
     if (enrichBusy || enrichOff) return;
-    const id = enrichQueue.shift();
-    if (!id) return;
+    const job = enrichQueue.shift();
+    if (!job) return;
     enrichBusy = true;
     try {
-      const res = await fetch(location.origin + '/by_id/t3_' + id + '.json?raw_json=1', {
-        credentials: 'include', headers: { accept: 'application/json' },
+      const res = await fetch(new URL(job.url, location.origin).href, {
+        credentials: 'include', headers: { accept: 'text/html' },
       });
-      const ct = res.headers.get('content-type') || '';
-      if (res.status === 404) {
-        enriched.set(id, null);
-      } else if (!res.ok || ct.indexOf('json') === -1) {
-        enrichOff = true;
-        enrichQueue.length = 0;
-        enrichState = 'a Reddit nem engedi (' + res.status + ')';
+      if (res.status === 404 || res.status === 410) {
+        enriched.set(job.id, null);
+      } else if (!res.ok) {
+        stopEnrich('a Reddit nem engedi (' + res.status + ')');
       } else {
-        enriched.set(id, parseEnrich(await res.json()));
-        enrichState = 'működik';
-        document.querySelectorAll('shreddit-post').forEach((p) => { if (postId(p) === id) apply(outermost(p)); });
+        const r = mediaFromPage(await readUntilPostEnd(res), job.id);
+        enriched.set(job.id, r.data);
+        if (r.found) { pageMisses = 0; enrichState = 'működik'; } else if (++pageMisses >= 4) stopEnrich('az oldalakon nem találja a posztot');
+        if (r.data) document.querySelectorAll('shreddit-post').forEach((p) => { if (postId(p) === job.id) apply(outermost(p)); });
       }
     } catch (e) {
-      enrichOff = true;
-      enrichQueue.length = 0;
-      enrichState = 'hiba (' + (e && e.name || 'ismeretlen') + ')';
+      stopEnrich('hiba (' + (e && e.name || 'ismeretlen') + ')');
     }
     enrichBusy = false;
-    if (!enrichOff && enrichQueue.length) setTimeout(pumpEnrich, 250);
+    if (!enrichOff && enrichQueue.length) setTimeout(pumpEnrich, 300);
   }
 
   const VIDEO_HOST = /redgifs|gfycat|streamable|imgur\.com\/.*\.gifv|v\.redd\.it|vimeo|twitch|tiktok/i;
@@ -688,12 +692,6 @@ a {
   function isNsfw(p) {
     return flag(p, ['nsfw', 'is-nsfw', 'over-18', 'over18']) ||
       (!isSpoiler(p) && !!p.querySelector('shreddit-blurred-container'));
-  }
-
-  function formatCount(n) {
-    const v = parseInt(n, 10);
-    if (!isFinite(v) || v < 0) return '';
-    return v.toLocaleString('hu-HU');
   }
 
   function hueOf(s) {
@@ -845,6 +843,7 @@ a {
         kepek: imageCandidates(p, roots).slice(0, 8).map((c) => ({ url: redactUrl(c.url), w: c.w, h: c.h })),
         videok: videoSources(p, roots).list.map(redactUrl),
         kiegeszites: !id ? 'nincs azonosító' : !enriched.has(id) ? (enrichOff ? 'kikapcsolva' : 'még nem kérte') : enriched.get(id) ? 'kapott adatot' : 'nem kapott adatot',
+        kiegeszitesKepei: id && enriched.get(id) ? enriched.get(id).cands.map((c) => ({ url: redactUrl(c.url), w: c.w, h: c.h, honnan: c.from })) : [],
       });
     });
     return {
@@ -887,7 +886,6 @@ a {
   function renderCard(p, box) {
     const title = cleanText(p.getAttribute('post-title') || text(p.querySelector('[slot="title"]')));
     const body = shorten(cleanText(text(p.querySelector('[slot="text-body"]'))), BODY_MAX);
-    const count = formatCount(p.getAttribute('comment-count'));
     const fullLink = p.querySelector('a[slot="full-post-link"]');
     const permalink = p.getAttribute('permalink') || (fullLink ? fullLink.getAttribute('href') : '') || '';
     const media = findMedia(p);
@@ -896,7 +894,7 @@ a {
     const blur = spoiler || (nsfw && !!settings.blurNsfw);
     const sub = p.getAttribute('subreddit-name') ||
       (p.getAttribute('subreddit-prefixed-name') || '').replace(/^r\//i, '');
-    const sig = JSON.stringify([title, sub, body, count, permalink, media, nsfw, spoiler, blur]);
+    const sig = JSON.stringify([title, sub, body, permalink, media, nsfw, spoiler, blur]);
 
     let host = box.querySelector(':scope > .rsz-card-host');
     if (host && host.dataset.sig === sig) return;
@@ -966,17 +964,7 @@ a {
     top.appendChild(mk('h2', { class: 'title', text: title }));
     a.appendChild(top);
 
-    const bottom = mk('div', { class: 'bottom' });
-    if (body) bottom.appendChild(mk('p', { class: 'text', text: body }));
-    const meta = mk('div', { class: 'meta' });
-    if (count) {
-      const c = mk('span', { class: 'comments', 'aria-label': count + ' hozzászólás' });
-      c.innerHTML = COMMENT_ICON;
-      c.appendChild(document.createTextNode(count));
-      meta.appendChild(c);
-    }
-    bottom.appendChild(meta);
-    a.appendChild(bottom);
+    if (body) a.appendChild(mk('div', { class: 'bottom' }, [mk('p', { class: 'text', text: body })]));
 
     root.appendChild(a);
     box.appendChild(host);
@@ -1474,9 +1462,13 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
   position: fixed; inset: 0; z-index: 2147483647;
   background: rgba(0,0,0,.4);
   display: flex; align-items: flex-end; justify-content: center;
+  /* A panel teteje ne csússzon a böngésző címsora alá: a látható részhez igazodik. */
+  padding-top: calc(env(safe-area-inset-top, 0px) + 24px);
 }
 .panel {
-  width: 100%; max-width: 520px; max-height: 88vh;
+  width: 100%; max-width: 520px;
+  max-height: 100%;
+  max-height: min(100%, calc(100dvh - 24px - env(safe-area-inset-top, 0px)));
   display: flex; flex-direction: column; overflow: hidden;
   background: #fff; color: #1c1c1e;
   border-radius: 16px 16px 0 0;
@@ -1488,8 +1480,8 @@ ${each('[data-rsz-out]')} { opacity: 0 !important; }`;
   padding: 0 18px 8px;
 }
 @media (min-width: 640px) {
-  .backdrop { align-items: center; }
-  .panel { border-radius: 16px; max-height: 80vh; }
+  .backdrop { align-items: center; padding: 24px; }
+  .panel { border-radius: 16px; }
 }
 .head { display: flex; align-items: center; justify-content: space-between; padding: 16px 18px 10px; }
 h2 { margin: 0; font-size: 19px; font-weight: 700; }
