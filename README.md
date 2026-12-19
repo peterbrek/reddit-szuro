@@ -68,7 +68,7 @@ A kártyán csak ennyi van:
 
 A kártyára koppintva a poszt oldalára jutsz.
 
-Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). Külső lejátszós videóknál (pl. RedGIFs, Streamable) a kártya hátterében ugyanaz a beágyazott lejátszó fut, amit a Reddit is mutat. Ez csak a látható kártyán és a szomszédain töltődik be, a koppintást és a lapozást nem veszi el. YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét: középen, kicsiben mutatja, mögötte a kép elmosott, kinagyított változatával.
+Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek élesen jelennek meg „NSFW” címkével (ha nem kéred őket, a panelen elrejtheted, lásd lent), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). Külső lejátszós videóknál (pl. RedGIFs, Streamable) a kártya hátterében ugyanaz a beágyazott lejátszó fut, amit a Reddit is mutat. Ez csak a látható kártyán és a szomszédain töltődik be, a koppintást és a lapozást nem veszi el. YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét: középen, kicsiben mutatja, mögötte a kép elmosott, kinagyított változatával.
 
 Ha a feedben nincs elég adat a kártyához (csak kis bélyegkép, például egy belinkelt cikknél; külső videó előnézet nélkül; szövegbe ágyazott kép; lejátszó nélküli videó), a szűrő a háttérben betölti a poszt saját oldalát (ugyanazt, amit koppintásra látnál, a bejelentkezéseddel), és onnan veszi a nagyobb képet: a poszt képeit, illetve a megosztási előnézet képét. A Reddit generált megosztókártyáját (rajta a címmel) kihagyja. Csak a poszt végéig olvassa az oldalt, a hozzászólásokat nem tölti le, és csak a látható és a következő kártyához kéri, egyszerre egyet. Ha a Reddit ezt nem engedi, a munkamenet végéig nem próbálja újra, és a kártya a feed adataiból készül.
 
@@ -81,6 +81,10 @@ Az elrejtett posztokat átugorja. A reklámposztokat alapból kiszűri (lásd le
 ### Reklámposztok
 
 A panelen a **Reklámposztok („Ad”, „Promoted”) elrejtése a feedből** kapcsoló alapból be van kapcsolva. A Reddit a reklámposztokat külön elemként küldi (`shreddit-ad-post`, `shreddit-dynamic-ad-link`); a szűrő ezeket, valamint az „Ad”, „Promoted”, „Hirdetés” vagy „Szponzorált” jelölésű posztokat elrejti, régi Redditen a „promoted” posztokat. Kártyanézetben a lapozás átugorja őket. Az elrejtett reklámok a 🙈 számlálóban és a panel listájában „Reklám” jelöléssel szerepelnek.
+
+### NSFW-posztok
+
+A panelen az **NSFW-tartalmak elrejtése a feedből** kapcsoló (alapból kikapcsolva) az NSFW-nek jelölt posztokat elrejti, ugyanúgy, mint a kulcsszavas találatokat: nem jelennek meg a feedben, kártyanézetben a lapozás átugorja őket, a 🙈 számlálóban és a panel listájában „NSFW” jelöléssel szerepelnek. A régi Redditen is működik. A spoilerek nem esnek ki, azok továbbra is elmosva látszanak.
 
 ### App-reklámok
 
@@ -150,6 +154,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.13.0** (2026-12-19): az NSFW-képek elmosása helyett az NSFW-posztok elrejtése a feedből, kapcsolóval (alapból kikapcsolva).
 - **1.12.0** (2026-12-19): a beállítópanel teteje nem csúszik a Safari címsora alá; a kártyákon nincs hozzászólásszám; a belinkelt cikkek és a szövegbe ágyazott képek nagy képét a poszt saját oldaláról veszi (a Reddit az adatlekérést 403-mal tiltja).
 - **1.11.2** (2026-12-19): lapozás után a kártya mindig ugyanoda kerül (ha elcsúszik, visszaigazodik); a képernyő átméretezésekor ugyanannál a kártyánál marad; a feed végén, ha nem jön új poszt, az utolsó kártya visszaáll; a hibajelentésben a képernyő és a kártya helyzete is benne van.
 - **1.11.1** (2026-12-19): a panel fejlécében látszik a telepített verzió száma.

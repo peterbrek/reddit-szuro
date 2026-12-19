@@ -4,7 +4,7 @@
 // @homepageURL  https://github.com/peterbrek/reddit-szuro
 // @updateURL    https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
 // @downloadURL  https://raw.githubusercontent.com/peterbrek/reddit-szuro/main/reddit-szuro.user.js
-// @version      1.12.0
+// @version      1.13.0
 // @description  Elrejti a Reddit-feedből azokat a posztokat, amelyekben a megadott kulcsszavak szerepelnek.
 // @match        https://www.reddit.com/*
 // @match        https://old.reddit.com/*
@@ -63,10 +63,10 @@
   // A lista változata. Ha nő, a már elmentett listákon is lefut a frissítés (migrate),
   // a saját sorok megmaradnak.
   const LIST_VERSION = 2;
-  const VERSION = '1.12.0';
+  const VERSION = '1.13.0';
 
   const DEFAULTS = {
-    list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, blurNsfw: false, cardMode: false,
+    list: DEFAULT_LIST, showHidden: false, hidePromos: true, hideAds: true, hideNsfw: false, cardMode: false,
     listVersion: LIST_VERSION,
   };
 
@@ -82,7 +82,7 @@
           showHidden: !!obj.showHidden,
           hidePromos: obj.hidePromos !== false,
           hideAds: obj.hideAds !== false,
-          blurNsfw: !!obj.blurNsfw,
+          hideNsfw: !!obj.hideNsfw,
           cardMode: !!obj.cardMode,
           listVersion: obj.listVersion || 1,
         };
@@ -126,7 +126,7 @@
       showHidden: settings.showHidden,
       hidePromos: settings.hidePromos !== false,
       hideAds: settings.hideAds !== false,
-      blurNsfw: !!settings.blurNsfw,
+      hideNsfw: !!settings.hideNsfw,
       cardMode: !!settings.cardMode,
       listVersion: settings.listVersion || LIST_VERSION,
     });
@@ -315,7 +315,8 @@
   function apply(el) {
     const info = readPost(el);
     const box = containerOf(el);
-    const hit = !info ? null : (settings.hideAds && isAd(el)) ? 'Reklám' : matcher(info);
+    const hit = !info ? null : (settings.hideAds && isAd(el)) ? 'Reklám' :
+      (settings.hideNsfw && isNsfw(el)) ? 'NSFW' : matcher(info);
     if (hit) {
       box.classList.add(HID);
       box.setAttribute('data-rsz', hit);
@@ -690,6 +691,8 @@ a {
     return flag(p, ['spoiler', 'is-spoiler']);
   }
   function isNsfw(p) {
+    if (p.classList && p.classList.contains('over18')) return true; // régi Reddit
+    if (p.getAttribute('data-nsfw') === 'true') return true;
     return flag(p, ['nsfw', 'is-nsfw', 'over-18', 'over18']) ||
       (!isSpoiler(p) && !!p.querySelector('shreddit-blurred-container'));
   }
@@ -891,7 +894,7 @@ a {
     const media = findMedia(p);
     const spoiler = isSpoiler(p);
     const nsfw = isNsfw(p);
-    const blur = spoiler || (nsfw && !!settings.blurNsfw);
+    const blur = spoiler;
     const sub = p.getAttribute('subreddit-name') ||
       (p.getAttribute('subreddit-prefixed-name') || '').replace(/^r\//i, '');
     const sig = JSON.stringify([title, sub, body, permalink, media, nsfw, spoiler, blur]);
@@ -1606,10 +1609,10 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
       save();
     });
 
-    const blurBox = mk('input', { type: 'checkbox', id: 'rsz-blur' });
-    blurBox.checked = !!settings.blurNsfw;
-    blurBox.addEventListener('change', () => {
-      settings.blurNsfw = blurBox.checked;
+    const nsfwBox = mk('input', { type: 'checkbox', id: 'rsz-nsfw' });
+    nsfwBox.checked = !!settings.hideNsfw;
+    nsfwBox.addEventListener('change', () => {
+      settings.hideNsfw = nsfwBox.checked;
       rescanAll();
       save();
     });
@@ -1682,7 +1685,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
         mk('div', { class: 'row' }, [card, mk('label', { for: 'rsz-card', text: 'Kártyanézet: egy poszt egy képernyő, felfelé húzással lapozol, mint a TikTokon' })]),
         mk('div', { class: 'row' }, [show, mk('label', { for: 'rsz-show', text: 'Elrejtett posztok mutatása halványan, ellenőrzéshez' })]),
         mk('div', { class: 'row' }, [ads, mk('label', { for: 'rsz-ads', text: 'Reklámposztok („Ad”, „Promoted”) elrejtése a feedből' })]),
-        mk('div', { class: 'row' }, [blurBox, mk('label', { for: 'rsz-blur', text: 'NSFW-képek elmosása a kártyákon (a spoilerek mindig elmosva)' })]),
+        mk('div', { class: 'row' }, [nsfwBox, mk('label', { for: 'rsz-nsfw', text: 'NSFW-tartalmak elrejtése a feedből' })]),
         mk('div', { class: 'row' }, [promo, mk('label', { for: 'rsz-promo', text: 'A Reddit app-reklámjainak elrejtése (pl. „Get the Reddit app” sáv)' })]),
         mk('div', { class: 'list-title', text: 'Hibajelentés' }),
         reportArea,
@@ -1737,7 +1740,7 @@ ul.hidden .kw { display: inline-block; font-weight: 600; color: #e5484d; margin-
     if (!stored) { save(); return; }
     if (stored.list !== settings.list || stored.showHidden !== settings.showHidden ||
         stored.hidePromos !== settings.hidePromos || stored.hideAds !== settings.hideAds ||
-        stored.blurNsfw !== settings.blurNsfw ||
+        stored.hideNsfw !== settings.hideNsfw ||
         stored.cardMode !== settings.cardMode) {
       settings = stored;
       matcher = buildMatcher(settings.list);
