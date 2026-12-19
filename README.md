@@ -67,7 +67,9 @@ A kártyán csak ennyi van:
 
 A kártyára koppintva a poszt oldalára jutsz.
 
-Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét, hanem középen, kicsiben mutatja.
+Kártyanézetben a Reddit fejléce (menü, logó, értesítések), a kereső és a „For You / Following” fülsor eltűnik, csak a kártyák maradnak. Ezekhez a 🙈 panelen kapcsold ki a kártyanézetet. A legutóbb kiválasztott fül marad érvényben. Kép nélküli posztnál a háttér egy, a subreddithez igazodó színátmenet. Az apró bélyegképeket nem nyújtja szét, az NSFW-képek alapból élesen jelennek meg „NSFW” címkével (a panelen az **NSFW-képek elmosása a kártyákon** kapcsolóval elmosva is kérheted), a spoilerképek mindig elmosva, „Spoiler” címkével. Ha a Reddit egy előre elmosott képváltozatot is küld, a kártya az élest használja. Videóknál a Reddit saját videóit (v.redd.it) a szűrő a poszt linkjéből is lejátssza (HLS, tartalékként MP4), a lejátszó MP4-listáját is felismeri; ha a videó nem indul el, az előnézeti képe marad ▶ jellel, ha az sincs, egy ▶ jeles kártya a forrás nevével (pl. redgifs.com). Külső lejátszós videóknál (pl. RedGIFs, Streamable) a kártya hátterében ugyanaz a beágyazott lejátszó fut, amit a Reddit is mutat. Ez csak a látható kártyán és a szomszédain töltődik be, a koppintást és a lapozást nem veszi el. YouTube-linknél a YouTube előnézeti képe a háttér. A kis bélyegképet nem nyújtja szét: középen, kicsiben mutatja, mögötte a kép elmosott, kinagyított változatával.
+
+Ha a feedben nincs elég adat a kártyához (csak kis bélyegkép, külső videó előnézet nélkül, szövegbe ágyazott kép, lejátszó nélküli videó), a szűrő a poszt adatait elkéri a Reddittől: ugyanarról az oldalról, a bejelentkezéseddel, csak a látható és a következő kártyához, egyszerre egyet. Ha a Reddit ezt nem engedi, a munkamenet végéig nem próbálja újra, és a kártya a feed adataiból készül.
 
 Egyszerre csak egy kártya látszik: a kártya kitölti a látható magasságot, és az a kártya, amelyikből csak egy kis csík látszik (például az átlátszó Safari-eszköztár mögött), rejtve marad. Húzás közben a beúszó kártya hamar megjelenik.
 
@@ -87,7 +89,7 @@ A felső, magyar nyelvű „Megnyitás a Reddit appban” sávot nem a Reddit ra
 
 ### Hibajelentés
 
-Ha egy kártya kép vagy videó nélkül marad, a 🙈 panelen a **Kép nélküli kártyák adatainak másolása** gomb kimásolja az ilyen kártyák szerkezetét (a poszt címe, szerzője és subredditje nélkül). Ezt Claude-nak elküldve pontosan arra a fajtára lehet javítani a képkeresést.
+Ha egy kártya kép vagy videó nélkül marad, a 🙈 panelen a **Kép nélküli kártyák adatainak másolása** gomb kimásolja az ilyen kártyák szerkezetét (a poszt címe, szerzője, subredditje, linkje és a profilképek nélkül; a címekből csak a szerver neve és a fájl fajtája marad, pl. `https://www.redgifs.com/ifr/…`). A sima szöveges posztok nincsenek benne. A jelentés azt is megmutatja, hogy a Reddit kiadja-e a posztok adatait. Ezt Claude-nak elküldve pontosan arra a fajtára lehet javítani a képkeresést.
 
 ### Alap lista
 
@@ -147,6 +149,7 @@ A szkript fejlécében benne van a frissítési cím, így a Userscripts és a T
 
 ## Verziók
 
+- **1.11.0** (2026-12-19): külső lejátszós videók (pl. RedGIFs) a kártyán; ha a feedben csak kis bélyegkép van vagy semmi, a poszt adatai a Reddittől (nagy kép, szövegbe ágyazott kép, videó); a kis bélyegkép mögött elmosott háttér; a hibajelentésből kimarad a poszt linkje, a profilkép és a sima szöveges posztok.
 - **1.10.0** (2026-12-19): a videók megjelennek a kártyákon (a lejátszható cím a poszt linkjéből is), alaposabb képkeresés, ▶ jeles tartalék kártya, YouTube-előnézet, hibajelentés gomb.
 - **1.9.0** (2026-12-18): a kártyákon az NSFW-képek alapból élesen jelennek meg, elmosásuk kapcsolóval kérhető; a spoilerek elmosva maradnak.
 - **1.8.0** (2026-12-12): a reklámposztok („Ad”, „Promoted”) kiszűrése a feedből, kapcsolóval.
